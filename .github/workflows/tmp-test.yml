@@ -1,8 +1,6 @@
 name: Source Release tmp
 
 on:
-  release:
-    types: [prereleased]
   workflow_dispatch: {}
 
 jobs:
