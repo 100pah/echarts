@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<!--
+Licensed to the Apache Software Foundation (ASF) under one
+or more contributor license agreements.  See the NOTICE file
+distributed with this work for additional information
+regarding copyright ownership.  The ASF licenses this file
+to you under the Apache License, Version 2.0 (the
+"License"); you may not use this file except in compliance
+with the License.  You may obtain a copy of the License at
+
+   http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing,
+software distributed under the License is distributed on an
+"AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
+KIND, either express or implied.  See the License for the
+specific language governing permissions and limitations
+under the License.
+-->
+
+
+<html>
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <script src="lib/simpleRequire.js"></script>
+        <script src="lib/config.js"></script>
+        <script src="lib/jquery.min.js"></script>
+        <script src="lib/facePrint.js"></script>
+        <script src="lib/testHelper.js"></script>
+        <!-- <script src="ut/lib/canteen.js"></script> -->
+        <link rel="stylesheet" href="lib/reset.css" />
+    </head>
+    <body>
+        <style>
+        </style>
+
+
+
+        <div id="main0"></div>
+
+
+
+
+
+
+        <script>
+        require([
+            'echarts',
+            // 'map/js/china',
+            // './data/nutrients.json'
+        ], function (echarts) {
+            var option;
+
+
+const FIELD_IDX_TIME = 0;
+const FIELD_IDX_REGION = 1;
+const FIELD_IDX_FEMALE = 2;
+const FIELD_IDX_MALE = 3;
+// fields: ['time', 'region', 'female', 'male']
+const rawData = [
+  ['Jan', 'regionA', 300, 120],
+  ['Jan', 'regionB', 150, 90],
+  ['Jan', 'regionC', 320, 200],
+  ['Feb', 'regionA', 310, 130],
+  ['Feb', 'regionB', 170, 100],
+  ['Feb', 'regionC', 320, 210],
+  ['Mar', 'regionA', 320, 140],
+  ['Mar', 'regionB', 180, 110],
+  ['Mar', 'regionC', 350, 220],
+  ['Apr', 'regionA', 330, 150],
+  ['Apr', 'regionB', 190, 120],
+  ['Apr', 'regionC', 350, 230],
+  ['May', 'regionA', 340, 160],
+  ['May', 'regionB', 170, 130],
+  ['May', 'regionC', 340, 240],
+  ['Jun', 'regionA', 350, 170],
+  ['Jun', 'regionB', 150, 140],
+  ['Jun', 'regionC', 390, 250],
+  ['Jul', 'regionA', 330, 180],
+  ['Jul', 'regionB', 210, 150],
+  ['Jul', 'regionC', 380, 260],
+  ['Aug', 'regionA', 320, 190],
+  ['Aug', 'regionB', 180, 160],
+  ['Aug', 'regionC', 390, 270],
+  ['Sep', 'regionA', 280, 200],
+  ['Sep', 'regionB', 130, 170],
+  ['Sep', 'regionC', 290, 280],
+  ['Oct', 'regionA', 290, 130],
+  ['Oct', 'regionB', 100, 180],
+  ['Oct', 'regionC', 210, 290],
+  ['Nov', 'regionA', 200, 220],
+  ['Nov', 'regionB', 60, 190],
+  ['Nov', 'regionC', 215, 300],
+  ['Dec', 'regionA', 210, 230],
+  ['Dec', 'regionB', 20, 200],
+  ['Dec', 'regionC', 170, 340]
+];
+
+const COLOR_MAP_BASE = {
+  'regionA': '#5070dd',
+  'regionB': '#b6d634',
+  'regionC': '#ff994d',
+  'legend': '#000',
+};
+const COLOR_MAP = {};
+['regionA', 'regionB', 'regionC', 'legend'].forEach(function (key) {
+  COLOR_MAP[key] = [
+    echarts.color.modifyHSL(COLOR_MAP_BASE[key], undefined, undefined, 0.45), // female color
+    echarts.color.modifyHSL(COLOR_MAP_BASE[key], undefined, undefined, 0.6)  // male color
+  ]
+});
+
+function prepareSeriesOptions(rawData) {
+  const seriesOptionList = [];
+  const lineSeriesOptionMap = {};
+
+  ['regionA', 'regionB', 'regionC'].forEach(function (regionName) {
+    const lineSeriesOption = {
+      type: 'line',
+      name: regionName,
+      symbol: 'none',
+      lineStyle: {
+        color: COLOR_MAP_BASE[regionName],
+        opacity: 0.4,
+      },
+      smooth: true,
+      data: []
+    };
+    seriesOptionList.push(lineSeriesOption);
+    lineSeriesOptionMap[regionName] = lineSeriesOption;
+  });
+
+  rawData.forEach(function (item) {
+    const center = [
+      item[FIELD_IDX_TIME],
+      item[FIELD_IDX_FEMALE] + item[FIELD_IDX_MALE]
+    ];
+
+    const pieSeriesOption = {
+      type: 'pie',
+      name: item[FIELD_IDX_REGION],
+      coordinateSystem: 'cartesian2d',
+      radius: 15,
+      center: center,
+      data: [
+        {
+          value: item[FIELD_IDX_FEMALE],
+          name: 'female',
+          itemStyle: {
+            color: COLOR_MAP[item[FIELD_IDX_REGION]][0]
+          }
+        },
+        {
+          value: item[FIELD_IDX_MALE],
+          name: 'male',
+          itemStyle: {
+            color: COLOR_MAP[item[FIELD_IDX_REGION]][1]
+          }
+        },
+      ],
+      label: {show: false},
+      emphasis: {
+        itemStyle: {
+          shadowBlur: 10,
+          shadowOffsetX: 0,
+          shadowColor: 'rgba(0, 0, 0, 0.5)'
+        }
+      },
+      z: 100,
+    };
+    seriesOptionList.push(pieSeriesOption);
+
+    const lineSeriesOption = lineSeriesOptionMap[item[FIELD_IDX_REGION]];
+    lineSeriesOption.data.push(center.slice());
+  });
+
+  return seriesOptionList;
+}
+
+option = {
+  tooltip: {
+  },
+  legend: {
+    data: [
+      {name: 'regionA', itemStyle: {color: COLOR_MAP_BASE['regionA']}},
+      {name: 'regionB', itemStyle: {color: COLOR_MAP_BASE['regionB']}},
+      {name: 'regionC', itemStyle: {color: COLOR_MAP_BASE['regionC']}},
+      { name: 'female', itemStyle: {color: COLOR_MAP['legend'][0]}},
+      { name: 'male', itemStyle: {color: COLOR_MAP['legend'][1]}},
+    ]
+  },
+  xAxis: {
+    type: 'category',
+    data: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+  },
+  yAxis: {},
+  series: prepareSeriesOptions(rawData)
+};
+
+
+
+            var chart = testHelper.create(echarts, 'main0', {
+                title: [
+                    'Test Case Description of main0',
+                    '(Muliple lines and **emphasis** are supported in description)'
+                ],
+                option: option
+                // height: 300,
+                // buttons: [{text: 'btn-txt', onclick: function () {}}],
+                // recordCanvas: true,
+            });
+        });
+
+// ------------------------------------------------------
+// backup for echarts-examples ts case
+// ------------------------------------------------------
+
+// /*
+// title: Pie on Cartesian
+// category: pie
+// titleCN: 直角坐标系上的饼图
+// difficulty: 5
+// */
+
+// const FIELD_IDX_TIME = 0;
+// const FIELD_IDX_REGION = 1;
+// const FIELD_IDX_FEMALE = 2;
+// const FIELD_IDX_MALE = 3;
+// // fields: ['time', 'region', 'female', 'male']
+// const rawData = [
+//   ['Jan', 'regionA', 300, 120],
+//   ['Jan', 'regionB', 150, 90],
+//   ['Jan', 'regionC', 320, 200],
+//   ['Feb', 'regionA', 310, 130],
+//   ['Feb', 'regionB', 170, 100],
+//   ['Feb', 'regionC', 320, 210],
+//   ['Mar', 'regionA', 320, 140],
+//   ['Mar', 'regionB', 180, 110],
+//   ['Mar', 'regionC', 350, 220],
+//   ['Apr', 'regionA', 330, 150],
+//   ['Apr', 'regionB', 190, 120],
+//   ['Apr', 'regionC', 350, 230],
+//   ['May', 'regionA', 340, 160],
+//   ['May', 'regionB', 170, 130],
+//   ['May', 'regionC', 340, 240],
+//   ['Jun', 'regionA', 350, 170],
+//   ['Jun', 'regionB', 150, 140],
+//   ['Jun', 'regionC', 390, 250],
+//   ['Jul', 'regionA', 330, 180],
+//   ['Jul', 'regionB', 210, 150],
+//   ['Jul', 'regionC', 380, 260],
+//   ['Aug', 'regionA', 320, 190],
+//   ['Aug', 'regionB', 180, 160],
+//   ['Aug', 'regionC', 390, 270],
+//   ['Sep', 'regionA', 280, 200],
+//   ['Sep', 'regionB', 130, 170],
+//   ['Sep', 'regionC', 290, 280],
+//   ['Oct', 'regionA', 290, 130],
+//   ['Oct', 'regionB', 100, 180],
+//   ['Oct', 'regionC', 210, 290],
+//   ['Nov', 'regionA', 200, 220],
+//   ['Nov', 'regionB', 60, 190],
+//   ['Nov', 'regionC', 215, 300],
+//   ['Dec', 'regionA', 210, 230],
+//   ['Dec', 'regionB', 20, 200],
+//   ['Dec', 'regionC', 170, 340]
+// ] as const;
+
+// type RawDataItem = readonly [string, string, number, number];
+
+// const COLOR_MAP_BASE: Record<string, string> = {
+//   'regionA': '#5070dd',
+//   'regionB': '#b6d634',
+//   'regionC': '#ff994d',
+//   'legend': '#000',
+// };
+// const COLOR_MAP = {} as Record<string, string[]>;
+// ['regionA', 'regionB', 'regionC', 'legend'].forEach(function (key) {
+//   COLOR_MAP[key] = [
+//     echarts.color.modifyHSL(COLOR_MAP_BASE[key], undefined, undefined, 0.45), // female color
+//     echarts.color.modifyHSL(COLOR_MAP_BASE[key], undefined, undefined, 0.6)  // male color
+//   ]
+// });
+
+// function prepareSeriesOptions(rawData: readonly RawDataItem[]): echarts.SeriesOption[] {
+//   const seriesOptionList: echarts.SeriesOption[] = [];
+//   const lineSeriesOptionMap: Record<string, echarts.LineSeriesOption> = {};
+
+//   ['regionA', 'regionB', 'regionC'].forEach(function (regionName) {
+//     const lineSeriesOption: echarts.LineSeriesOption = {
+//       type: 'line',
+//       name: regionName,
+//       symbol: 'none',
+//       lineStyle: {
+//         color: COLOR_MAP_BASE[regionName],
+//         opacity: 0.4,
+//       },
+//       smooth: true,
+//       data: []
+//     };
+//     seriesOptionList.push(lineSeriesOption);
+//     lineSeriesOptionMap[regionName] = lineSeriesOption;
+//   });
+
+//   rawData.forEach(function (item) {
+//     const center = [
+//       item[FIELD_IDX_TIME],
+//       item[FIELD_IDX_FEMALE] + item[FIELD_IDX_MALE]
+//     ];
+
+//     const pieSeriesOption: echarts.PieSeriesOption = {
+//       type: 'pie',
+//       name: item[FIELD_IDX_REGION],
+//       coordinateSystem: 'cartesian2d',
+//       radius: 15,
+//       center: center,
+//       data: [
+//         {
+//           value: item[FIELD_IDX_FEMALE],
+//           name: 'female',
+//           itemStyle: {
+//             color: COLOR_MAP[item[FIELD_IDX_REGION]][0]
+//           }
+//         },
+//         {
+//           value: item[FIELD_IDX_MALE],
+//           name: 'male',
+//           itemStyle: {
+//             color: COLOR_MAP[item[FIELD_IDX_REGION]][1]
+//           }
+//         },
+//       ],
+//       label: {show: false},
+//       emphasis: {
+//         itemStyle: {
+//           shadowBlur: 10,
+//           shadowOffsetX: 0,
+//           shadowColor: 'rgba(0, 0, 0, 0.5)'
+//         }
+//       },
+//       z: 100,
+//     };
+//     seriesOptionList.push(pieSeriesOption);
+
+//     const lineSeriesOption = lineSeriesOptionMap[item[FIELD_IDX_REGION]];
+//     lineSeriesOption.data!.push(center.slice());
+//   });
+
+//   return seriesOptionList;
+// }
+
+// option = {
+//   tooltip: {
+//   },
+//   legend: {
+//     data: [
+//       {name: 'regionA', itemStyle: {color: COLOR_MAP_BASE['regionA']}},
+//       {name: 'regionB', itemStyle: {color: COLOR_MAP_BASE['regionB']}},
+//       {name: 'regionC', itemStyle: {color: COLOR_MAP_BASE['regionC']}},
+//       { name: 'female', itemStyle: {color: COLOR_MAP['legend'][0]}},
+//       { name: 'male', itemStyle: {color: COLOR_MAP['legend'][1]}},
+//     ]
+//   },
+//   xAxis: {
+//     type: 'category',
+//     data: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+//   },
+//   yAxis: {},
+//   series: prepareSeriesOptions(rawData)
+// };
+
+// export {};
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+        </script>
+
+
+    </body>
+</html>
+
